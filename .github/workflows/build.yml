@@ -5,7 +5,7 @@ permissions:
 jobs:
   simulator:
     runs-on: macos-26-intel
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
@@ -38,7 +38,7 @@ jobs:
             xcrun simctl status_bar $ID override --time 9:41 || true
             xcrun simctl install $ID "$APP"; sleep 30
             for LANG in en ru; do
-              for SCREEN in videos-empty videos-grid new-source new-selected access-key; do
+              for SCREEN in videos-empty new-selected; do
                 xcrun simctl launch --terminate-running-process $ID company.sterling.automontage -uiScreen $SCREEN -AppleLanguages "($LANG)" -AppleLocale $LANG
                 sleep 6
                 xcrun simctl io $ID screenshot "$PWD/out/shots/$TAG-$LANG-$SCREEN.png"
@@ -49,6 +49,7 @@ jobs:
           ls out/shots
           tar -czf out/shots.tar.gz -C out shots
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: screenshots
           path: out/shots
