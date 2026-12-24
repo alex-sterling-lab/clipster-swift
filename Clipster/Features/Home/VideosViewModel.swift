@@ -19,6 +19,8 @@ final class VideosViewModel {
     var restoredUploads = 0
     var successCount = 0
     private var hidden: Set<String>
+    // Jobs seen unfinished, kept across launches so each result is counted once.
+    private var awaitingOutcome: Set<String>
     private var refreshing = false
     private var revision = 0
     private var uploadTask: Task<Void, Never>?
@@ -32,6 +34,7 @@ final class VideosViewModel {
         self.mediaStore = ProjectMediaStore(api: api)
         self.defaults = defaults
         self.hidden = Set(defaults?.stringArray(forKey: "hiddenProjects") ?? [])
+        self.awaitingOutcome = Set(defaults?.stringArray(forKey: "analyticsPendingJobs") ?? [])
     }
     func run() async {
         await refresh()
@@ -54,12 +57,14 @@ final class VideosViewModel {
             let finished = fetchedProjects.filter { next in
                 next.state == .done && projects.contains { $0.id == next.id && !$0.state.terminal }
             }.count
+            trackOutcomes(fetchedProjects)
             projects = fetchedProjects
             quota = nextQuota
             successCount += finished
             restoredUploads = await api.pendingUploads()
             let failures = await api.recoveredUploadErrors()
             if let failure = failures.first { uploadError = failure.localizedDescription }
+            for failure in failures { trackFailure(failure) }
             error = nil
         } catch is CancellationError { }
         catch { self.error = error.localizedDescription }
@@ -76,8 +81,9 @@ final class VideosViewModel {
     }
     func generate(media: SelectedMedia, style: EditingStyle) {
         guard !busyUploads else { return }
-        guard quota?.exhausted != true else { showingKey = true; return }
+        guard quota?.exhausted != true else { Analytics.shared.track(.limitReached); showingKey = true; return }
         guard media.duration <= (quota?.clipLimit ?? 120) else { error = L10n.text("ui.tooLong"); return }
+        Analytics.shared.track(.generateTapped(style))
         uploading = true
         uploadProgress = 0
         uploadThumbnail = media.thumbnail
@@ -92,12 +98,17 @@ final class VideosViewModel {
                     self?.uploadProgress = value
                 }
                 activeJobID = id
+                awaitingOutcome.insert(id)
+                saveAwaiting()
                 await mediaStore.saveThumbnail(media.thumbnail, id: id)
                 // Multipart already contains the bytes; release our copied input after acceptance.
                 MediaFiles.removeSelected(media.url)
                 successCount += 1
                 await refresh()
-            } catch { self.uploadError = error.localizedDescription }
+            } catch {
+                self.uploadError = error.localizedDescription
+                if !(error is CancellationError) { trackFailure(error) }
+            }
         }
     }
     func retry(_ project: VideoProject) async {
@@ -111,7 +122,24 @@ final class VideosViewModel {
         await mediaStore.invalidate(project)
         upsert(next)
     }
+    private func trackFailure(_ error: any Error) {
+        let code = (error as? APIError)?.code
+        Analytics.shared.track(.editFailed(code: code))
+        if let code, ["TRIAL_LIMIT", "DAILY_LIMIT", "no_credits"].contains(code) { Analytics.shared.track(.limitReached) }
+    }
+    private func trackOutcomes(_ jobs: [VideoProject]) {
+        let before = awaitingOutcome
+        for job in jobs {
+            if !job.state.terminal { awaitingOutcome.insert(job.id) }
+            else if awaitingOutcome.remove(job.id) != nil {
+                Analytics.shared.track(job.state == .done ? .editReady : .editFailed(code: job.code))
+            }
+        }
+        if awaitingOutcome != before { saveAwaiting() }
+    }
+    private func saveAwaiting() { defaults?.set(Array(awaitingOutcome), forKey: "analyticsPendingJobs") }
     func upsert(_ project: VideoProject) {
+        trackOutcomes([project])
         if let index = projects.firstIndex(where: { $0.id == project.id }) { projects[index] = project }
         else { projects.insert(project, at: 0) }
     }

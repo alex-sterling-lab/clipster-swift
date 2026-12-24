@@ -75,6 +75,7 @@ final class VideoDetailViewModel {
                 PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: localURL)
             }
             saved = true
+            Analytics.shared.track(.videoSaved)
         } catch { self.error = L10n.text("errors.save") }
     }
 }

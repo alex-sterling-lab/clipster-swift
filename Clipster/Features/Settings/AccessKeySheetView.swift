@@ -3,6 +3,7 @@ import SwiftUI
 struct AccessKeySheetView: View {
     let model: VideosViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @State private var key = ""
     @State private var busy = false
     @State private var error: String?
@@ -46,12 +47,18 @@ struct AccessKeySheetView: View {
                     Link(destination: whatsappURL) {
                         Label(L10n.text("ui.messageWhatsApp"), systemImage: "message.fill").foregroundStyle(.white)
                     }.frame(minHeight: 44)
+                        .environment(\.openURL, OpenURLAction { url in
+                            Analytics.shared.track(.whatsappTapped)
+                            openURL(url)
+                            return .handled
+                        })
                 }.font(.subheadline)
                 Text(L10n.text("ui.version", ["version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1.0"]))
                     .font(.caption).foregroundStyle(Theme.secondary).frame(maxWidth: .infinity)
             }.padding(24).padding(.bottom, 16)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .onAppear { Analytics.shared.track(.keySheetOpened) }
         .background(Theme.surface).presentationDetents([.large]).presentationDragIndicator(.visible)
         .sensoryFeedback(.success, trigger: activated) { _, value in value }
     }
@@ -68,7 +75,7 @@ struct AccessKeySheetView: View {
         activated = false
         Task {
             defer { busy = false }
-            do { try await model.activate(key); key = ""; activated = true }
+            do { try await model.activate(key); key = ""; activated = true; Analytics.shared.track(.keyActivated) }
             catch { self.error = error.localizedDescription }
         }
     }

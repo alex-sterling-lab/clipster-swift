@@ -63,7 +63,7 @@ struct NewVideoView: View {
                 StickyBar {
                     PrimaryButton(title: L10n.text(model.quota?.exhausted == true ? "ui.unlock" : "ui.generate"),
                                   busy: model.uploading, progress: model.uploading ? model.uploadProgress : nil) {
-                        if model.quota?.exhausted == true { showingKey = true }
+                        if model.quota?.exhausted == true { Analytics.shared.track(.limitReached); showingKey = true }
                         else { model.generate(media: media, style: editor.style); showingProcessing = true }
                     }
                     .disabled(editor.inspecting || model.quota == nil || model.restoredUploads > 0 || media.duration > (model.quota?.clipLimit ?? 120))
@@ -74,7 +74,7 @@ struct NewVideoView: View {
         .task(id: pickedItem) {
             guard mediaSourcesEnabled, let pickedItem else { return }
             do {
-                if let file = try await pickedItem.loadTransferable(type: MovieFile.self) { await editor.select(file.url) }
+                if let file = try await pickedItem.loadTransferable(type: MovieFile.self) { await select(file.url, from: .photos) }
                 else { editor.error = L10n.text("errors.openPhotos") }
             } catch is CancellationError { }
             catch { editor.error = L10n.text("errors.openPhotos") }
@@ -82,13 +82,17 @@ struct NewVideoView: View {
         .fullScreenCover(isPresented: $showingCamera) {
             CameraPicker { result in
                 switch result {
-                case .success(let url): Task { await editor.select(url) }
+                case .success(let url): Task { await select(url, from: .camera) }
                 case .failure: editor.error = L10n.text("errors.openCamera")
                 }
             }.ignoresSafeArea()
         }
         .sheet(isPresented: $showingKey) { AccessKeySheetView(model: model) }
         .sheet(isPresented: $showingProcessing, onDismiss: { dismiss() }) { ProcessingSheetView(model: model) }
+    }
+    private func select(_ url: URL, from source: VideoSource) async {
+        await editor.select(url)
+        if editor.media?.url == url { Analytics.shared.track(.videoSelected(source)) }
     }
     private func record() {
         guard mediaSourcesEnabled else { return }

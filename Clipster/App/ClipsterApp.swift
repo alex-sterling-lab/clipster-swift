@@ -18,6 +18,7 @@ struct ClipsterApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
     @State private var model: VideosViewModel
+    @State private var openTracked = false
     init() {
         #if DEBUG
         if let screen = DebugUIScreen.current {
@@ -44,6 +45,11 @@ struct ClipsterApp: App {
                     guard DebugUIScreen.current == nil else { return }
                     #endif
                     if scenePhase == .active { await model.run() }
+                }
+                // Once per launch or return from background, not after every system alert.
+                .onChange(of: scenePhase, initial: true) { _, phase in
+                    if phase == .background { openTracked = false }
+                    else if phase == .active, !openTracked { openTracked = true; Analytics.shared.track(.appOpen) }
                 }
         }
     }

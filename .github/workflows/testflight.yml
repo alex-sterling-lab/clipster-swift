@@ -18,6 +18,15 @@ jobs:
           test -n "$WHATSAPP_NUMBER"
           grep -rl '971500000000' Clipster | while read -r f; do sed -i '' "s/971500000000/$WHATSAPP_NUMBER/g" "$f"; done
           ! grep -rq '971500000000' Clipster
+      - name: Insert analytics key
+        env:
+          POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$POSTHOG_KEY"
+          FILE=Clipster/Core/Services/Analytics.swift
+          sed -i '' "s/__POSTHOG_KEY__/$POSTHOG_KEY/" "$FILE"
+          ! grep -q '__POSTHOG_KEY__' "$FILE"
       - name: Install signing files
         env:
           DIST_P12_B64: ${{ secrets.DIST_P12_B64 }}

@@ -65,6 +65,8 @@ struct VideoDetailView: View {
                     if let url = playback.localURL {
                         ShareLink(item: url) { Image(systemName: "square.and.arrow.up").frame(width: 54, height: 54).background(Theme.elevated, in: RoundedRectangle(cornerRadius: 16, style: .continuous)) }
                             .accessibilityLabel(L10n.text("result.share"))
+                            // ShareLink has no completion callback: this counts opening the share sheet.
+                            .simultaneousGesture(TapGesture().onEnded { Analytics.shared.track(.videoShared) })
                     }
                 }
             }
