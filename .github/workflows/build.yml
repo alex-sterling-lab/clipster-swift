@@ -25,3 +25,30 @@ jobs:
           xcodebuild test-without-building -project Clipster.xcodeproj -scheme Clipster \
             -destination "platform=iOS Simulator,id=$DEVICE_ID" -derivedDataPath build \
             -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=''
+      - name: Screenshots
+        shell: bash
+        run: |
+          mkdir -p out/shots
+          APP=$(find build/Build/Products -name Clipster.app -type d | head -1)
+          RT=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; print([r["identifier"] for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["platform"]=="iOS"][-1])')
+          for DEV in "iPhone-16:i16" "iPhone-SE-3rd-generation:se"; do
+            TYPE=${DEV%%:*}; TAG=${DEV##*:}
+            ID=$(xcrun simctl create shot-$TAG com.apple.CoreSimulator.SimDeviceType.$TYPE $RT) || continue
+            xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
+            xcrun simctl status_bar $ID override --time 9:41 || true
+            xcrun simctl install $ID "$APP"; sleep 30
+            for LANG in en ru; do
+              for SCREEN in videos-empty videos-grid new-source new-selected access-key; do
+                xcrun simctl launch --terminate-running-process $ID company.sterling.automontage -uiScreen $SCREEN -AppleLanguages "($LANG)" -AppleLocale $LANG
+                sleep 6
+                xcrun simctl io $ID screenshot "$PWD/out/shots/$TAG-$LANG-$SCREEN.png"
+              done
+            done
+            xcrun simctl shutdown $ID
+          done
+          ls out/shots
+          tar -czf out/shots.tar.gz -C out shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: out/shots

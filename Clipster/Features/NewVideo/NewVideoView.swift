@@ -28,7 +28,8 @@ struct NewVideoView: View {
                 VStack(spacing: 12) {
                     if let media = editor.media {
                         SelectedVideoHeroView(media: media, item: $pickedItem, record: record, mediaSourcesEnabled: mediaSourcesEnabled)
-                            .frame(height: min(400, proxy.size.height * 0.54))
+                            // 220 pt: style selector, hint and paddings below the preview.
+                            .frame(height: min(460, max(220, proxy.size.height - 220)))
                             .transition(.opacity.combined(with: .scale(scale: 0.97)))
                         if media.duration > (model.quota?.clipLimit ?? 120) { ErrorBanner(text: L10n.text("ui.tooLong")) }
                         StyleSelectorView(selection: $editor.style)
