@@ -7,6 +7,8 @@ protocol ClipsterAPIClientProtocol: Sendable {
     func me() async throws -> UserQuota
     func usage() async throws -> Usage
     func verifyKey(_ key: String) async throws -> UserQuota
+    func invite() async throws -> InviteStatus
+    func redeemInvite(_ code: String) async throws -> InviteStatus
     func jobs() async throws -> [VideoProject]
     func job(_ id: String) async throws -> VideoProject
     func retry(_ id: String) async throws -> VideoProject
@@ -134,6 +136,15 @@ actor ClipsterAPIClient: ClipsterAPIClientProtocol {
         credentialRevision += 1
         try await credentials.saveToken(key)
         return quota
+    }
+    func invite() async throws -> InviteStatus {
+        let request = try await authorized("api/invite")
+        return try await send(request)
+    }
+    func redeemInvite(_ code: String) async throws -> InviteStatus {
+        let body = try JSONEncoder().encode(["code": code])
+        let request = try await authorized("api/invite", method: "POST", body: body)
+        return try await send(request)
     }
     func jobs() async throws -> [VideoProject] {
         struct Response: Decodable, Sendable { let jobs: [VideoProject] }

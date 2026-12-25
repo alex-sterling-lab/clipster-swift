@@ -25,6 +25,7 @@ struct AccessKeySheetView: View {
                     Text(model.quota?.label ?? L10n.text("ui.quotaUnknown")).font(.headline).monospacedDigit()
                     ProgressView(value: model.quota?.fraction ?? 0).tint(Theme.accent)
                 }.padding(16).background(Theme.elevated, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+                InviteSectionView(model: model).id(model.quota?.kind)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         TextField(L10n.text("common.keyPlaceholder"), text: $key)

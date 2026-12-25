@@ -15,6 +15,8 @@ enum AnalyticsEvent: Sendable {
     case keySheetOpened
     case keyActivated
     case whatsappTapped
+    case inviteShared
+    case inviteRedeemed
 
     var name: String {
         switch self {
@@ -29,6 +31,8 @@ enum AnalyticsEvent: Sendable {
         case .keySheetOpened: "key_sheet_opened"
         case .keyActivated: "key_activated"
         case .whatsappTapped: "whatsapp_tapped"
+        case .inviteShared: "invite_shared"
+        case .inviteRedeemed: "invite_redeemed"
         }
     }
 

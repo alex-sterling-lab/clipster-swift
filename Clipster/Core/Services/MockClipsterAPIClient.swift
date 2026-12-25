@@ -38,6 +38,10 @@ actor MockClipsterAPIClient: ClipsterAPIClientProtocol {
         if key.isEmpty { throw APIError.local("api.auth") }
         return Self.quota
     }
+    static let inviteStatus = InviteStatus(code: "K7M2QX", invited: 1, max: 5, bonus: 3,
+                                           url: URL(string: "https://apps.apple.com/app/id6846178685")!, canRedeem: true, pending: false)
+    func invite() async throws -> InviteStatus { try await wait(); return Self.inviteStatus }
+    func redeemInvite(_ code: String) async throws -> InviteStatus { try await wait(); return Self.inviteStatus }
     func jobs() async throws -> [VideoProject] { try await wait(); return projects }
     func job(_ id: String) async throws -> VideoProject {
         try await wait()

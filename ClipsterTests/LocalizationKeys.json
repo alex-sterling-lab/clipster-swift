@@ -230,5 +230,17 @@
   "usage.remaining",
   "usage.unlimited",
   "whatsapp.button",
-  "whatsapp.message"
+  "whatsapp.message",
+  "invite.title",
+  "invite.how",
+  "invite.share",
+  "invite.message",
+  "invite.count",
+  "invite.friendCode",
+  "invite.apply",
+  "invite.pending",
+  "errorCode.INVITE_UNKNOWN",
+  "errorCode.INVITE_OWN",
+  "errorCode.INVITE_NOT_NEW",
+  "errorCode.INVITE_FULL"
 ]
