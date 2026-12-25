@@ -47,6 +47,7 @@ enum DebugUIScreen: String {
             model.quota = UserQuota(kind: "trial", left: 3, total: 3, maxSeconds: 120, whatsapp: "+971500000000")
             model.isLoading = false
             if self == .shotProcessing { model.activeJobID = projects.first?.id }
+            model.showingKey = self == .shotFree  // quota and "invite a friend"
             return model
         }
         let populated = self == .videosGrid

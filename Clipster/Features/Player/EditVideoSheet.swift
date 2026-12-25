@@ -41,7 +41,13 @@ struct EditVideoSheet: View {
             }
             .task {
                 defer { busy = false }
-                do { let full = try await model.api.job(project.id); original = full; reset() }
+                do {
+                    let full = try await model.api.job(project.id); original = full; reset()
+                    #if DEBUG
+                    // Screenshot fixture: one pending change, so the rebuild button is active.
+                    if DebugUIScreen.current == .shotEdit, !lines.isEmpty { lines[0].text += "!" }
+                    #endif
+                }
                 catch { self.error = error.localizedDescription }
             }
             .confirmationDialog(L10n.text("edit.resetTitle"), isPresented: $confirmingReset, titleVisibility: .visible) {
