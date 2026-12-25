@@ -1,0 +1,52 @@
+name: App Store raw screenshots
+on: [workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build for iOS Simulator without signing
+        run: |
+          xcodegen generate
+          xcodebuild build -quiet -project Clipster.xcodeproj -scheme Clipster -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=''
+      - name: Screenshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          APP=$(find build/Build/Products -name Clipster.app -type d | head -1)
+          BID=company.sterling.automontage
+          RT=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; print([r["identifier"] for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["platform"]=="iOS"][-1])')
+          ID=$(xcrun simctl create shot com.apple.CoreSimulator.SimDeviceType.iPhone-16-Plus $RT)
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
+          xcrun simctl ui $ID appearance dark
+          xcrun simctl status_bar $ID override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          sleep 45
+          # Two passes with a solid black and a solid white clip: the difference is an exact matte for the video area.
+          for CLIP in black white; do
+            cp scripts/shots/$CLIP.mp4 "$APP/PreviewClip.mp4"
+            for LANG in en ru; do
+              xcrun simctl uninstall $ID $BID || true
+              xcrun simctl install $ID "$APP"
+              xcrun simctl launch $ID $BID -uiScreen shot-free -AppleLanguages "($LANG)" -AppleLocale $LANG
+              sleep 20
+              for SCREEN in shot-result shot-style shot-processing shot-edit shot-free; do
+                xcrun simctl launch --terminate-running-process $ID $BID -uiScreen $SCREEN -AppleLanguages "($LANG)" -AppleLocale $LANG
+                sleep 9
+                xcrun simctl io $ID screenshot "$PWD/out/$CLIP-$LANG-$SCREEN.png"
+              done
+            done
+          done
+          ls out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: raw-shots
+          path: out

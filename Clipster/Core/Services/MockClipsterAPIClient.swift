@@ -12,6 +12,11 @@ actor MockClipsterAPIClient: ClipsterAPIClientProtocol {
         self.delay = delay
         self.projects = scenario == .empty ? [] : Self.samples
     }
+    init(projects: [VideoProject]) {
+        self.scenario = .populated
+        self.delay = .zero
+        self.projects = projects
+    }
     static let quota = UserQuota(kind: "trial", left: 1, total: 3, maxSeconds: 120, whatsapp: "+971500000000")
     static func sample(id: String = "0123456789", state: JobState = .done, stage: ProcessingStep = .done,
                        style: EditingStyle = .clean, progress: Double = 100) -> VideoProject {
