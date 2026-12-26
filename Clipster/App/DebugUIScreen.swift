@@ -25,14 +25,14 @@ enum DebugUIScreen: String {
 
     static var shotProject: VideoProject {
         let texts = russian
-            ? ["Привет, это проверка", "Чтобы показать", "Что я настоящий", "Человек, не рассылка", "Не бот"]
-            : ["Hi, this is a test", "Just to show", "That I am real", "A person, not a mailing", "Not a bot"]
+            ? ["Не начинайте ролик с приветствия", "Начните с вопроса", "Который задают клиенты", "Ответьте на него одним примером", "И позовите написать вам"]
+            : ["Skip the long hello", "Open with the question", "Your clients ask", "Answer it with one clear example", "Then invite them to message you"]
         let rendering = current == .shotProcessing
         return VideoProject(id: "0123456789", name: "video.mp4", state: rendering ? .rendering : .done,
                             stage: rendering ? .plan : .done, stageText: "", progress: rendering ? 55 : 100,
                             pct: rendering ? 55 : 100, error: nil, code: nil, created: "2026-12-23T12:00:00Z",
                             durationIn: 15, durationOut: rendering ? nil : 12,
-                            title: russian ? "Правка работает отлично" : "Editing works great", editing: false,
+                            title: russian ? "Начните с вопроса клиента" : "Open with their question", editing: false,
                             resultURL: rendering ? nil : "files/0123456789/out.mp4",
                             originalURL: "files/0123456789/in.mp4",
                             lines: texts.enumerated().map { CaptionLine(i: $0.offset, text: $0.element, start: Double($0.offset), end: Double($0.offset + 1)) },

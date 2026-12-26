@@ -30,14 +30,14 @@ jobs:
           xcrun simctl status_bar $ID override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
           sleep 45
           # Two passes with a solid black and a solid white clip: the difference is an exact matte for the video area.
-          for CLIP in white; do
+          for CLIP in white black; do
             cp scripts/shots/$CLIP.mp4 "$APP/PreviewClip.mp4"
             for LANG in en ru; do
               xcrun simctl uninstall $ID $BID || true
               xcrun simctl install $ID "$APP"
               xcrun simctl launch $ID $BID -uiScreen shot-free -AppleLanguages "($LANG)" -AppleLocale $LANG
               sleep 20
-              for SCREEN in shot-edit shot-free; do
+              for SCREEN in shot-result shot-style shot-processing shot-edit shot-free; do
                 xcrun simctl launch --terminate-running-process $ID $BID -uiScreen $SCREEN -AppleLanguages "($LANG)" -AppleLocale $LANG
                 sleep 18
                 xcrun simctl io $ID screenshot "$PWD/out/$CLIP-$LANG-$SCREEN.png"
